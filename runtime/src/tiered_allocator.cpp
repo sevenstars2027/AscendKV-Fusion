@@ -144,31 +144,31 @@ struct FixedBlockPool::Impl {
     }
     return false;
   }
-};
 
-namespace {
+  struct TlsSlabEntry {
+    std::weak_ptr<Impl> owner;
+    std::vector<int32_t> blocks;
 
-struct TlsSlabEntry {
-  std::weak_ptr<FixedBlockPool::Impl> owner;
-  std::vector<int32_t> blocks;
-
-  ~TlsSlabEntry() {
-    if (!blocks.empty()) {
-      if (auto impl = owner.lock()) {
-        impl->ReturnBlocksToShards(blocks);
+    ~TlsSlabEntry() {
+      if (!blocks.empty()) {
+        if (auto impl = owner.lock()) {
+          impl->ReturnBlocksToShards(blocks);
+        }
       }
     }
+  };
+
+  struct TlsSlabRegistry {
+    std::unordered_map<uint64_t, TlsSlabEntry> entries;
+  };
+
+  static TlsSlabRegistry& GetTlsRegistry() {
+    thread_local TlsSlabRegistry registry;
+    return registry;
   }
 };
 
-struct TlsSlabRegistry {
-  std::unordered_map<uint64_t, TlsSlabEntry> entries;
-};
-
-TlsSlabRegistry& GetTlsRegistry() {
-  thread_local TlsSlabRegistry registry;
-  return registry;
-}
+namespace {
 
 uint32_t PreferredShardForCurrentThread(uint32_t num_shards) {
   if (num_shards <= 1) {
@@ -294,7 +294,7 @@ int32_t FixedBlockPool::AllocateOne() {
   }
 
   // Policy 2: SHARDED_TLS_SLAB
-  auto& reg = GetTlsRegistry();
+  auto& reg = Impl::GetTlsRegistry();
   auto& entry = reg.entries[impl_->pool_uid];
   if (entry.owner.expired()) {
     entry.owner = impl_;
@@ -342,7 +342,7 @@ void FixedBlockPool::FreeOne(int32_t block_id) {
   }
 
   // Policy 2: SHARDED_TLS_SLAB
-  auto& reg = GetTlsRegistry();
+  auto& reg = Impl::GetTlsRegistry();
   auto& entry = reg.entries[impl_->pool_uid];
   if (entry.owner.expired()) {
     entry.owner = impl_;
@@ -426,7 +426,7 @@ void FixedBlockPool::FlushThreadLocalCache() {
   if (policy_ != AllocatorPolicy::SHARDED_TLS_SLAB) {
     return;
   }
-  auto& reg = GetTlsRegistry();
+  auto& reg = Impl::GetTlsRegistry();
   auto it = reg.entries.find(impl_->pool_uid);
   if (it != reg.entries.end()) {
     if (!it->second.blocks.empty()) {
