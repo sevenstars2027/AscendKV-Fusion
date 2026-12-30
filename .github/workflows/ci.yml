@@ -1,0 +1,59 @@
+name: CI
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  cpp-runtime-mock:
+    name: C++20 Runtime & Tests (Mock ACL)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Configure CMake
+        run: |
+          cmake -S . -B build \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DASCENDKV_USE_MOCK_ACL=ON \
+            -DASCENDKV_BUILD_TESTS=ON \
+            -DASCENDKV_BUILD_BENCHMARKS=ON \
+            -DASCENDKV_BUILD_KERNELS=OFF
+
+      - name: Build
+        run: cmake --build build --parallel
+
+      - name: Run C++ Unit Tests
+        run: ctest --test-dir build --output-on-failure
+
+      - name: Run Allocator Benchmark Smoke Test
+        run: ./build/benchmarks/cpp/bench_allocator --benchmark_min_time=0.05s
+
+  python-verification:
+    name: Python Fuzzing & Hardware Model Verification
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install numpy pytest
+
+      - name: Run Differential Fuzzing & Runtime Model Tests
+        run: PYTHONPATH=python pytest -v tests/python
+
+      - name: Verify Ascend 910B UB Budget & Roofline Model
+        run: |
+          PYTHONPATH=python python scripts/ub_budget_calculator.py --check
+          PYTHONPATH=python python scripts/roofline_analysis.py --model qwen3-8b --check
+          PYTHONPATH=python python scripts/roofline_analysis.py --model qwen2.5-7b --check

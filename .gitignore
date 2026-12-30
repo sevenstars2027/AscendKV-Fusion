@@ -1,0 +1,40 @@
+# Build outputs
+build/
+build-*/
+cmake-build-*/
+out/
+dist/
+*.egg-info/
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Compiled binaries & libraries
+*.o
+*.obj
+*.so
+*.dylib
+*.dll
+*.a
+*.lib
+*.exe
+*.out
+
+# Profiling & benchmark artifacts
+prof_output/
+msprof_*/
+*.prof
+*.trace.json
+chrome_trace_*.json
+benchmark_results/*.json
+
+# IDE & OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+.cache/
+.pytest_cache/
+.mypy_cache/

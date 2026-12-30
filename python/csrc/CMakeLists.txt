@@ -1,0 +1,4 @@
+find_package(pybind11 CONFIG REQUIRED)
+
+pybind11_add_module(_ascendkv_ext pybind_module.cpp)
+target_link_libraries(_ascendkv_ext PRIVATE ascendkv_runtime ascendkv_tiling)

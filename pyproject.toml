@@ -1,0 +1,31 @@
+[build-system]
+requires = ["setuptools>=68.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "ascendkv"
+version = "0.1.0"
+description = "Ascend C Fused Long-Context KV Operators & C++20 Tiered Async KV-Cache Runtime"
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = [
+    "numpy>=1.24",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.0",
+    "pyyaml>=6.0",
+]
+npu = [
+    "torch>=2.1",
+    "transformers>=4.45",
+]
+
+[tool.setuptools.packages.find]
+where = ["python"]
+include = ["ascendkv*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests/python"]
+pythonpath = ["python"]
